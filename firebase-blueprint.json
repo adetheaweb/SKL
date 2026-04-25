@@ -1,0 +1,53 @@
+{
+  "entities": {
+    "Subject": {
+      "title": "Subject",
+      "description": "Subject scores for a student",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "score": { "type": "number" }
+      },
+      "required": ["id", "name", "score"]
+    },
+    "Graduate": {
+      "title": "Graduate",
+      "description": "Student graduation data",
+      "type": "object",
+      "properties": {
+        "ministryName": { "type": "string" },
+        "provinceName": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "schoolAddress": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentId": { "type": "string" },
+        "nisn": { "type": "string" },
+        "birthPlace": { "type": "string" },
+        "birthDate": { "type": "string" },
+        "parentName": { "type": "string" },
+        "principalName": { "type": "string" },
+        "principalNip": { "type": "string" },
+        "letterDate": { "type": "string" },
+        "letterNumber": { "type": "string" },
+        "photo": { "type": "string" },
+        "subjects": {
+          "type": "array",
+          "items": { "$ref": "Subject" }
+        },
+        "averageScore": { "type": "number" },
+        "status": { "type": "string", "enum": ["LULUS", "TIDAK LULUS"] },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentName", "nisn", "studentId", "status", "createdBy"]
+    }
+  },
+  "firestore": {
+    "/graduates/{graduateId}": {
+      "schema": "Graduate",
+      "description": "Collection of graduated students"
+    }
+  }
+}
