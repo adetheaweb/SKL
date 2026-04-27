@@ -52,6 +52,7 @@ interface StudentData {
   letterDate: string;
   letterNumber: string;
   photo?: string;
+  schoolLogo?: string;
 }
 
 export default function App() {
@@ -80,6 +81,7 @@ export default function App() {
     principalNip: "19720814 199803 1 002",
     letterDate: "2024-05-06",
     letterNumber: "421.3/001/SMAN1/2024",
+    schoolLogo: "",
   });
 
   const [subjects, setSubjects] = useState<Subject[]>([
@@ -107,6 +109,21 @@ export default function App() {
       const reader = new FileReader();
       reader.onloadend = () => {
         setData(prev => ({ ...prev, photo: reader.result as string }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 500000) {
+        alert("Ukuran logo terlalu besar. Gunakan di bawah 500KB.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setData(prev => ({ ...prev, schoolLogo: reader.result as string }));
       };
       reader.readAsDataURL(file);
     }
@@ -289,12 +306,13 @@ export default function App() {
   const downloadCSVTemplate = () => {
     const headers = [
       "Nama Siswa", "Nomor Induk", "NISN", "Tempat Lahir", "Tanggal Lahir (YYYY-MM-DD)", 
-      "Nama Orang Tua", "Nomor Surat", "Tanggal Surat (YYYY-MM-DD)"
+      "Nama Orang Tua", "Nomor Surat", "Tanggal Surat (YYYY-MM-DD)", "NIP Kepala Sekolah", "Nama Kepala Sekolah"
     ];
     const sampleData = [
-      "BUDI SANTOSO", "12345/001", "0061234567", "Jakarta", "2006-05-20", "Slamet Santoso", "421/001/SMAN1/2024", "2024-05-06"
+      ["BUDI SANTOSO", "12345/001", "0061234567", "Jakarta", "2006-05-20", "Slamet Santoso", "421/001/SMAN1/2024", "2024-05-06", data.principalNip, data.principalName],
+      ["SITI AMINAH", "12345/002", "0067654321", "Bandung", "2006-06-15", "Ahmad", "421/002/SMAN1/2024", "2024-05-06", data.principalNip, data.principalName]
     ];
-    const csvContent = [headers.join(","), sampleData.join(",")].join("\n");
+    const csvContent = [headers.join(","), ...sampleData.map(row => row.join(","))].join("\n");
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -318,19 +336,21 @@ export default function App() {
       if (lines.length > 1) {
         const firstEntry = lines[1].split(",");
         if (firstEntry.length >= 8) {
-          setData({
-            ...data,
-            studentName: firstEntry[0].trim(),
-            studentId: firstEntry[1].trim(),
-            nisn: firstEntry[2].trim(),
-            birthPlace: firstEntry[3].trim(),
-            birthDate: firstEntry[4].trim(),
-            parentName: firstEntry[5].trim(),
-            letterNumber: firstEntry[6].trim(),
-            letterDate: firstEntry[7].trim(),
-          });
+          setData(prev => ({
+            ...prev,
+            studentName: firstEntry[0]?.trim() || prev.studentName,
+            studentId: firstEntry[1]?.trim() || prev.studentId,
+            nisn: firstEntry[2]?.trim() || prev.nisn,
+            birthPlace: firstEntry[3]?.trim() || prev.birthPlace,
+            birthDate: firstEntry[4]?.trim() || prev.birthDate,
+            parentName: firstEntry[5]?.trim() || prev.parentName,
+            letterNumber: firstEntry[6]?.trim() || prev.letterNumber,
+            letterDate: firstEntry[7]?.trim() || prev.letterDate,
+            principalNip: firstEntry[8]?.trim() || prev.principalNip,
+            principalName: firstEntry[9]?.trim() || prev.principalName,
+          }));
           setActiveTab("input");
-          alert("Data berhasil diimpor ke form!");
+          alert("Data berhasil diimpor ke form! Silakan periksa kembali.");
         }
       }
     };
@@ -433,7 +453,25 @@ export default function App() {
           </div>
         </nav>
 
-        <div className="mt-4 flex flex-col gap-2">
+        <div className="mt-6">
+          <p className="text-[11px] text-[#94A3B8] uppercase tracking-[1px] mb-2 font-bold">Aksi Cepat Data</p>
+          <div className="flex flex-col gap-2">
+            <button 
+              onClick={downloadCSVTemplate}
+              className="flex items-center gap-2 text-[10px] font-bold text-emerald-400 hover:text-emerald-300 transition-all px-2 py-1 bg-[#0F172A] rounded border border-emerald-900/50"
+            >
+              <Download size={14} />
+              Unduh Template CSV
+            </button>
+            <label className="flex items-center gap-2 text-[10px] font-bold text-blue-400 hover:text-blue-300 transition-all px-2 py-1 bg-[#0F172A] rounded border border-blue-900/50 cursor-pointer">
+              <Upload size={14} />
+              Impor Data Siswa
+              <input type="file" accept=".csv" onChange={handleFileUpload} className="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div className="mt-auto flex flex-col gap-2">
           {user ? (
             <div className="bg-[#0F172A] p-3 rounded-lg">
               <div className="flex items-center gap-3 mb-3">
@@ -543,11 +581,20 @@ export default function App() {
               className="certificate-paper w-[595px] h-fit bg-white shadow-[0_25px_50px_-12px_rgba(0,0,0,0.15)] p-10 flex flex-col box-border border border-[#CBD5E1] relative print:shadow-none print:border-none print:m-0 print:p-8 print:w-full"
             >
               {/* Header School */}
-              <div className="text-center border-b-[3px] border-double border-[#1E293B] pb-3 mb-5">
-                <h2 className="text-[14px] font-bold uppercase leading-tight">{data.ministryName}</h2>
-                <h2 className="text-[13px] font-bold uppercase leading-tight">{data.provinceName}</h2>
-                <h1 className="text-[20px] font-bold uppercase leading-tight mt-1">{data.schoolName}</h1>
-                <p className="text-[11px] mt-1 text-[#475569] leading-tight">{data.schoolAddress}</p>
+              <div className="flex items-center gap-4 border-b-[3px] border-double border-[#1E293B] pb-3 mb-5">
+                {data.schoolLogo && (
+                  <div className="w-[80px] h-[80px] flex-shrink-0">
+                    <img src={data.schoolLogo} alt="School Logo" className="w-full h-full object-contain" />
+                  </div>
+                )}
+                <div className={`flex-grow text-center ${!data.schoolLogo ? 'w-full' : ''}`}>
+                  <h2 className="text-[14px] font-bold uppercase leading-tight">{data.ministryName}</h2>
+                  <h2 className="text-[13px] font-bold uppercase leading-tight">{data.provinceName}</h2>
+                  <h1 className="text-[18px] font-bold uppercase leading-tight mt-1">{data.schoolName}</h1>
+                  <p className="text-[10px] mt-1 text-[#475569] leading-tight">{data.schoolAddress}</p>
+                </div>
+                {/* Space for symmetry if logo exists */}
+                {data.schoolLogo && <div className="w-[80px] h-[80px] invisible"></div>}
               </div>
 
               {/* Document Title */}
@@ -815,6 +862,27 @@ export default function App() {
 
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 gap-4">
+                    <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 mb-2">
+                      <label className="block text-xs font-bold text-slate-500 uppercase mb-3">Logo Instansi / Sekolah</label>
+                      <div className="flex items-center gap-4">
+                        <div className="w-20 h-20 border-2 border-dashed border-slate-300 rounded flex items-center justify-center bg-white overflow-hidden">
+                          {data.schoolLogo ? (
+                            <img src={data.schoolLogo} alt="Preview" className="w-full h-full object-contain" />
+                          ) : (
+                            <School className="text-slate-200" size={32} />
+                          )}
+                        </div>
+                        <div className="flex-grow">
+                          <input 
+                            type="file" 
+                            accept="image/*"
+                            onChange={handleLogoUpload}
+                            className="text-xs file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700"
+                          />
+                          <p className="text-[10px] text-slate-400 mt-2">Gunakan format PNG/JPG transparan untuk hasil terbaik.</p>
+                        </div>
+                      </div>
+                    </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Nama Kementerian</label>
                       <input 
